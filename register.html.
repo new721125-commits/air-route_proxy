@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | AIR-ROUTE PROXY</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #07111f;
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .register-box {
+      width: 100%;
+      max-width: 450px;
+      background: #0c1a2b;
+      padding: 35px;
+      border: 1px solid #20364e;
+      border-radius: 16px;
+    }
+
+    .logo {
+      color: #35c8ff;
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+    }
+
+    p {
+      color: #a9b8ca;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    label {
+      display: block;
+      margin-top: 18px;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin-top: 8px;
+      background: #07111f;
+      border: 1px solid #20364e;
+      border-radius: 7px;
+      color: white;
+      font-size: 15px;
+    }
+
+    input:focus {
+      outline: 2px solid #35c8ff;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 25px;
+      background: #35c8ff;
+      color: #07111f;
+      border: none;
+      border-radius: 7px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    a {
+      color: #35c8ff;
+      text-decoration: none;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 25px;
+    }
+
+    #message {
+      margin-top: 15px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="register-box">
+
+    <div class="logo">AIR-ROUTE PROXY</div>
+
+    <h2>Create Your Account</h2>
+
+    <p>Join AIR-ROUTE PROXY and get started with our proxy services.</p>
+
+    <form id="registerForm">
+
+      <label for="fullName">Full Name</label>
+      <input
+        type="text"
+        id="fullName"
+        placeholder="Enter your full name"
+        autocomplete="name"
+        maxlength="100"
+        required
+      >
+
+      <label for="email">Email Address</label>
+      <input
+        type="email"
+        id="email"
+        placeholder="Enter your email"
+        autocomplete="email"
+        required
+      >
+
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        placeholder="Minimum 8 characters"
+        autocomplete="new-password"
+        minlength="8"
+        required
+      >
+
+      <label for="confirmPassword">Confirm Password</label>
+      <input
+        type="password"
+        id="confirmPassword"
+        placeholder="Confirm your password"
+        autocomplete="new-password"
+        minlength="8"
+        required
+      >
+
+      <button type="submit" id="registerButton" disabled>
+        Create Account
+      </button>
+
+    </form>
+
+    <div id="message" role="status" aria-live="polite"></div>
+
+    <div class="footer">
+      <p>
+        Already have an account?
+        <a href="login.html">Sign In</a>
+      </p>
+
+      <p><a href="index.html">Back to Homepage</a></p>
+
+      <p>© 2026 AIR-ROUTE PROXY</p>
+    </div>
+
+  </main>
+
+  <script type="module">
+
+    const form = document.getElementById('registerForm');
+    const button = document.getElementById('registerButton');
+    const message = document.getElementById('message');
+
+    let supabase;
+
+    try {
+      ({ supabase } = await import('./supabase.js'));
+      button.disabled = false;
+    } catch {
+      message.style.color = '#ff6b6b';
+      message.textContent = 'Unable to connect. Please refresh the page.';
+    }
+
+    form.addEventListener('submit', async (event) => {
+
+      event.preventDefault();
+
+      const fullName =
+        document.getElementById('fullName').value.trim();
+
+      const email =
+        document.getElementById('email').value.trim();
+
+      const password =
+        document.getElementById('password').value;
+
+      const confirmPassword =
+        document.getElementById('confirmPassword').value;
+
+      message.textContent = '';
+      message.style.color = '#ff6b6b';
+
+      if (!fullName) {
+        message.textContent = 'Please enter your full name.';
+        return;
+      }
+
+      if (password.length < 8) {
+        message.textContent = 'Password must contain at least 8 characters.';
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        message.textContent = 'Passwords do not match.';
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Creating Account...';
+
+      try {
+
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName
+            },
+            emailRedirectTo:
+              'https://airrouteproxy.com/login.html'
+          }
+        });
+
+        if (error) {
+          message.textContent = error.message;
+          return;
+        }
+
+        message.style.color = '#4ade80';
+
+        if (data.session) {
+          await supabase.auth.signOut();
+          message.textContent =
+            'Account created. You can now sign in.';
+        } else {
+          message.textContent =
+            'Check your email for a confirmation link if registration is available for this address.';
+        }
+
+        form.reset();
+
+      } catch {
+        message.style.color = '#ff6b6b';
+        message.textContent =
+          'Connection failed. Please try again.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Create Account';
+      }
+
+    });
+
+  </script>
+
+</body>
+</html>
